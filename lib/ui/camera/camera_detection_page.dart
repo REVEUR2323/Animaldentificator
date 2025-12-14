@@ -5,11 +5,11 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../app_theme.dart';
 import '../../core/config/app_config.dart';
 import '../../core/models/detection_record.dart';
 import '../../core/services/detection_storage_service.dart';
 import '../../core/services/jersey_classifier_service.dart';
+import '../../core/services/detection_pipeline.dart';
 import '../detection/detection_result_page.dart';
 
 class CameraDetectionPage extends StatefulWidget {
@@ -47,6 +47,8 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
 
   final _classifier = JerseyClassifierService.instance;
   final _imagePicker = ImagePicker();
+  final DetectionPipeline _pipeline = DetectionPipeline();
+  StreamSubscription<DetectionOutput>? _detectionSub;
 
   @override
   void initState() {
@@ -82,6 +84,16 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
       if (!mounted) return;
 
       setState(() => _isCameraInitialized = true);
+
+      // Start detection pipeline stream
+      _detectionSub = _pipeline.start(_cameraController!).listen((DetectionOutput out) {
+        if (!mounted) return;
+        setState(() {
+          _detectedClass = out.label;
+          _confidence = out.confidence * 100;
+          _scores = out.scores;
+        });
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() => _errorMessage = 'Camera error: $e');
@@ -168,6 +180,7 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
     setState(() => _isCapturing = true);
 
     try {
+      await _pipeline.stop();
       // Take picture
       final xFile = await _cameraController!.takePicture();
       final file = File(xFile.path);
@@ -270,6 +283,15 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
 
       if (mounted) {
         setState(() => _isCapturing = false);
+        _detectionSub?.cancel();
+        _detectionSub = _pipeline.start(_cameraController!).listen((DetectionOutput out) {
+          if (!mounted) return;
+          setState(() {
+            _detectedClass = out.label;
+            _confidence = out.confidence * 100;
+            _scores = out.scores;
+          });
+        });
       }
     } catch (e) {
       if (!mounted) return;
@@ -277,6 +299,15 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
         SnackBar(content: Text('Error: $e')),
       );
       setState(() => _isCapturing = false);
+      _detectionSub?.cancel();
+      _detectionSub = _pipeline.start(_cameraController!).listen((DetectionOutput out) {
+        if (!mounted) return;
+        setState(() {
+          _detectedClass = out.label;
+          _confidence = out.confidence * 100;
+          _scores = out.scores;
+        });
+      });
     }
   }
 
@@ -294,6 +325,7 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
 
       setState(() => _isCapturing = true);
 
+      await _pipeline.stop();
       final imageFile = File(pickedFile.path);
       final result = await _classifier.classifyImage(imageFile);
 
@@ -382,6 +414,15 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
 
       if (mounted) {
         setState(() => _isCapturing = false);
+        _detectionSub?.cancel();
+        _detectionSub = _pipeline.start(_cameraController!).listen((DetectionOutput out) {
+          if (!mounted) return;
+          setState(() {
+            _detectedClass = out.label;
+            _confidence = out.confidence * 100;
+            _scores = out.scores;
+          });
+        });
       }
     } catch (e) {
       if (!mounted) return;
@@ -389,12 +430,23 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
         SnackBar(content: Text('Error: $e')),
       );
       setState(() => _isCapturing = false);
+      _detectionSub?.cancel();
+      _detectionSub = _pipeline.start(_cameraController!).listen((DetectionOutput out) {
+        if (!mounted) return;
+        setState(() {
+          _detectedClass = out.label;
+          _confidence = out.confidence * 100;
+          _scores = out.scores;
+        });
+      });
     }
   }
 
   @override
   void dispose() {
     _cameraController?.dispose();
+    _detectionSub?.cancel();
+    _pipeline.stop();
     super.dispose();
   }
 

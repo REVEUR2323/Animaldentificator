@@ -15,6 +15,10 @@ class DetectionStorageService {
 
   List<DetectionRecord> _cachedRecords = [];
   bool _isLoaded = false;
+  final Map<int, List<DetectionRecord>> _byClass = {};
+  final Map<String, List<DetectionRecord>> _byDate = {};
+  final Map<bool, List<DetectionRecord>> _byVerified = {true: [], false: []};
+  final Map<String, List<DailyStats>> _statsCache = {};
 
   /// Get all stored detection records.
   List<DetectionRecord> get records => List.unmodifiable(_cachedRecords);
@@ -32,6 +36,7 @@ class DetectionStorageService {
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp)); // Newest first
 
     _isLoaded = true;
+    _rebuildIndexes();
   }
 
   /// Save a new detection record.
@@ -41,6 +46,8 @@ class DetectionStorageService {
     _cachedRecords.insert(0, record); // Add to front (newest first)
 
     await _persistRecords();
+    _indexRecord(record);
+    _invalidateStatsCache();
   }
 
   /// Delete a record by ID.
@@ -50,6 +57,8 @@ class DetectionStorageService {
     _cachedRecords.removeWhere((r) => r.id == id);
 
     await _persistRecords();
+    _rebuildIndexes();
+    _invalidateStatsCache();
   }
 
   /// Clear all records.
@@ -58,6 +67,11 @@ class DetectionStorageService {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_storageKey);
+    _byClass.clear();
+    _byDate.clear();
+    _byVerified[true] = [];
+    _byVerified[false] = [];
+    _invalidateStatsCache();
   }
 
   /// Mark a record as verified by ID.
@@ -71,6 +85,7 @@ class DetectionStorageService {
 
     await _persistRecords();
     return true;
+    
   }
 
   /// Get a record by ID.
@@ -171,6 +186,9 @@ class DetectionStorageService {
   /// Get daily statistics for the last N days (for line+bar chart).
   /// Returns a list of DailyStats sorted by date (oldest first).
   List<DailyStats> getDailyStats(int days, RecordFilter filter) {
+    final key = 'stats:$days:${filter.name}';
+    final cached = _statsCache[key];
+    if (cached != null) return cached;
     final now = DateTime.now();
     final Map<String, List<DetectionRecord>> byDay = {};
 
@@ -210,6 +228,7 @@ class DetectionStorageService {
       ));
     }
 
+    _statsCache[key] = stats;
     return stats;
   }
 
@@ -241,6 +260,9 @@ class DetectionStorageService {
 
   /// Get daily error statistics for line+bar chart (errors-only view).
   List<DailyStats> getDailyErrorStats(int days, RecordFilter filter) {
+    final key = 'errstats:$days:${filter.name}';
+    final cached = _statsCache[key];
+    if (cached != null) return cached;
     final now = DateTime.now();
     final Map<String, List<DetectionRecord>> byDay = {};
 
@@ -274,6 +296,7 @@ class DetectionStorageService {
       ));
     }
 
+    _statsCache[key] = stats;
     return stats;
   }
 
@@ -369,6 +392,8 @@ class DetectionStorageService {
     await loadRecords();
     _cachedRecords.removeWhere((r) => ids.contains(r.id));
     await _persistRecords();
+    _rebuildIndexes();
+    _invalidateStatsCache();
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -410,6 +435,49 @@ class DetectionStorageService {
     }
 
     return buffer.toString();
+  }
+
+  List<DetectionRecord> getRecentRecords(int limit) {
+    final count = limit.clamp(0, _cachedRecords.length);
+    return _cachedRecords.take(count).toList();
+  }
+
+  List<DetectionRecord> getRecordsByClass(int classIndex, {int? limit}) {
+    final list = List<DetectionRecord>.from(_byClass[classIndex] ?? []);
+    if (limit != null) {
+      final count = limit.clamp(0, list.length);
+      return list.take(count).toList();
+    }
+    return list;
+  }
+
+  List<DetectionRecord> searchByTeamName(String query) {
+    final q = query.trim().toLowerCase();
+    return _cachedRecords.where((r) {
+      return r.predictedClass.toLowerCase().contains(q) ||
+          r.groundTruthClass.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  void _rebuildIndexes() {
+    _byClass.clear();
+    _byDate.clear();
+    _byVerified[true] = [];
+    _byVerified[false] = [];
+    for (final r in _cachedRecords) {
+      _indexRecord(r);
+    }
+  }
+
+  void _indexRecord(DetectionRecord r) {
+    (_byClass[r.groundTruthIndex] ??= []).add(r);
+    final key = _dateKey(r.timestamp);
+    (_byDate[key] ??= []).add(r);
+    _byVerified[r.isVerified]!.add(r);
+  }
+
+  void _invalidateStatsCache() {
+    _statsCache.clear();
   }
 }
 

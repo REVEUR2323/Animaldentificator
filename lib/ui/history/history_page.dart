@@ -18,7 +18,7 @@ class HistoryPage extends StatefulWidget {
 class _HistoryPageState extends State<HistoryPage> {
   HistoryFilter _filter = const HistoryFilter();
   final TextEditingController _searchController = TextEditingController();
-  Set<String> _selectedIds = {};
+  final Set<String> _selectedIds = {};
   bool _isSelectionMode = false;
 
   @override

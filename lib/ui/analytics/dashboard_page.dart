@@ -100,7 +100,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   const SizedBox(width: 8),
                   Switch(
                     value: _showErrorsOnly,
-                    activeColor: Colors.red,
+                    activeThumbColor: Colors.red,
                     onChanged: (value) {
                       setState(() => _showErrorsOnly = value);
                     },

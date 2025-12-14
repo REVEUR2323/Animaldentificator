@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'core/services/detection_storage_service.dart';
+import 'core/services/firebase_bridge.dart';
 import 'ui/splash/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await FirebaseBridge.instance.initialize(enableAnonymousSignIn: false);
   // Load saved detection records
   await DetectionStorageService.instance.loadRecords();
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../app_theme.dart';
 import '../main.dart';
 import 'home/class_selection_page.dart';
+import 'home/home_hub_page.dart';
 import 'history/history_page.dart';
 import 'analytics/dashboard_page.dart';
 
@@ -17,12 +17,14 @@ class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
 
   final List<Widget> _pages = const [
+    HomeHubPage(),
     ClassSelectionPage(),
     HistoryPage(),
     DashboardPage(),
   ];
 
   final List<String> _titles = const [
+    'Home',
     'Detect',
     'History',
     'Analytics',
@@ -31,7 +33,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final isDark = MyApp.isDarkMode(context);
-    
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
@@ -50,30 +52,66 @@ class _MainShellState extends State<MainShell> {
           ),
         ],
       ),
-      body: _pages[_currentIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() => _currentIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.camera_alt_outlined),
-            selectedIcon: Icon(Icons.camera_alt),
-            label: 'Detect',
+      drawer: Drawer(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Menu',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.home),
+                      title: const Text('Home'),
+                      selected: _currentIndex == 0,
+                      onTap: () {
+                        setState(() => _currentIndex = 0);
+                        Navigator.pop(context);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.camera_alt),
+                      title: const Text('Detect'),
+                      selected: _currentIndex == 1,
+                      onTap: () {
+                        setState(() => _currentIndex = 1);
+                        Navigator.pop(context);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.history),
+                      title: const Text('History'),
+                      selected: _currentIndex == 2,
+                      onTap: () {
+                        setState(() => _currentIndex = 2);
+                        Navigator.pop(context);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.insights),
+                      title: const Text('Analytics'),
+                      selected: _currentIndex == 3,
+                      onTap: () {
+                        setState(() => _currentIndex = 3);
+                        Navigator.pop(context);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history),
-            label: 'History',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Analytics',
-          ),
-        ],
+        ),
       ),
+      body: IndexedStack(index: _currentIndex, children: _pages),
     );
   }
 }

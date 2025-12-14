@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color primaryBlue = Color(0xFF4A90E2);
-  static const Color primaryIndigo = Color(0xFF6A5AE0);
-  static const Color accentTeal = Color(0xFF3EDBF0);
-  static const Color dark = Color(0xFF1E1E2F);
-  static const Color backgroundLight = Color(0xFFF5F7FB);
-  static const Color cardBackground = Colors.white;
-  static const Color textPrimary = Color(0xFF1E1E2F);
-  static const Color textSecondary = Color(0xFF6B6F80);
+  static const Color primaryBlue = Color(0xFFEA1E61);
+  static const Color primaryIndigo = Color(0xFF18181B);
+  static const Color accentTeal = Color(0xFFFF7A00);
+  static const Color dark = Color(0xFF0B0B10);
+  static const Color backgroundLight = Color(0xFFFAFAFA);
+  static const Color cardBackground = Color(0xFFFDFDFD);
+  static const Color textPrimary = Color(0xFF121212);
+  static const Color textSecondary = Color(0xFF5A5A6E);
 
   static const List<Color> classColors = [
     Color(0xFF007A33), // Boston Celtics - Green
