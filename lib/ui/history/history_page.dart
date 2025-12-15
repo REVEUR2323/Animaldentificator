@@ -407,32 +407,108 @@ class _HistoryPageState extends State<HistoryPage> {
             // Selection checkbox or Color indicator
             if (_isSelectionMode)
               Container(
-                width: 48,
-                height: 48,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
                   color: isSelected 
                       ? AppColors.primaryBlue 
-                      : accentColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(10),
+                      : accentColor.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (isSelected ? AppColors.primaryBlue : accentColor).withOpacity(0.15),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-                child: Icon(
-                  isSelected ? Icons.check : Icons.sports_basketball,
-                  color: isSelected ? Colors.white : accentColor,
-                  size: 24,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: isSelected
+                      ? Icon(
+                          Icons.check,
+                          color: Colors.white,
+                          size: 28,
+                        )
+                      : Image.asset(
+                          'assets/images/${JerseyClassifierService.instance.cleanLabel(record.predictedClass).toLowerCase()}.png',
+                          width: 36,
+                          height: 36,
+                          fit: BoxFit.contain,
+                          cacheWidth: 72,
+                          cacheHeight: 72,
+                          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                            if (wasSynchronouslyLoaded) return child;
+                            return AnimatedOpacity(
+                              opacity: frame == null ? 0 : 1,
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                              child: child,
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: accentColor.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.pets_rounded,
+                                color: accentColor,
+                                size: 28,
+                              ),
+                            );
+                          },
+                        ),
                 ),
               )
             else
               Container(
-                width: 48,
-                height: 48,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(10),
+                  color: accentColor.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accentColor.withOpacity(0.15),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-                child: Icon(
-                  Icons.sports_basketball,
-                  color: accentColor,
-                  size: 24,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.asset(
+                    'assets/images/${JerseyClassifierService.instance.cleanLabel(record.predictedClass).toLowerCase()}.png',
+                    width: 36,
+                    height: 36,
+                    fit: BoxFit.contain,
+                    cacheWidth: 72,
+                    cacheHeight: 72,
+                    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                      if (wasSynchronouslyLoaded) return child;
+                      return AnimatedOpacity(
+                        opacity: frame == null ? 0 : 1,
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOut,
+                        child: child,
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: accentColor.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.pets_rounded,
+                          color: accentColor,
+                          size: 28,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             const SizedBox(width: 12),

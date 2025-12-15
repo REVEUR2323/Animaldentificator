@@ -99,22 +99,50 @@ class _ClassSelectionPageState extends State<ClassSelectionPage> {
                     child: Row(
                       children: [
                         Container(
-                          width: 44,
-                          height: 44,
+                          width: 52,
+                          height: 52,
                           decoration: BoxDecoration(
-                            color: color.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(10),
+                            color: color.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: color.withOpacity(0.15),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
-                          child: Center(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
                             child: Image.asset(
                               'assets/images/${name.toLowerCase()}.png',
-                              width: 28,
-                              height: 28,
+                              width: 36,
+                              height: 36,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Icon(
-                                Icons.sports_basketball,
-                                color: color,
-                              ),
+                              cacheWidth: 72,
+                              cacheHeight: 72,
+                              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                                if (wasSynchronouslyLoaded) return child;
+                                return AnimatedOpacity(
+                                  opacity: frame == null ? 0 : 1,
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOut,
+                                  child: child,
+                                );
+                              },
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    color: color.withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    Icons.pets_rounded,
+                                    color: color,
+                                    size: 28,
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ),

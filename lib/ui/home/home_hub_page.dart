@@ -283,63 +283,121 @@ class _TimelineEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorIndex = record.predictedIndex % AppColors.classColors.length;
+    final cleanClassName = JerseyClassifierService.instance.cleanLabel(record.predictedClass).toLowerCase();
+    final imagePath = 'assets/images/$cleanClassName.png';
+    
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6, offset: const Offset(0, 2))],
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 8,
-            height: 48,
-            decoration: BoxDecoration(color: AppColors.classColors[colorIndex], borderRadius: BorderRadius.circular(999)),
+            width: 10,
+            height: 56,
+            decoration: BoxDecoration(
+              color: AppColors.classColors[colorIndex],
+              borderRadius: BorderRadius.circular(999),
+            ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Container(
-            width: 44,
-            height: 44,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               color: AppColors.classColors[colorIndex].withOpacity(0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: Image.asset(
-                'assets/images/${JerseyClassifierService.instance.cleanLabel(record.predictedClass).toLowerCase()}.png',
-                width: 28,
-                height: 28,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Icon(
-                  Icons.sports_basketball,
-                  color: AppColors.classColors[colorIndex],
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.classColors[colorIndex].withOpacity(0.15),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                imagePath,
+                width: 36,
+                height: 36,
+                fit: BoxFit.contain,
+                cacheWidth: 72,
+                cacheHeight: 72,
+                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                  if (wasSynchronouslyLoaded) return child;
+                  return AnimatedOpacity(
+                    opacity: frame == null ? 0 : 1,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOut,
+                    child: child,
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.classColors[colorIndex].withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.pets_rounded,
+                      color: AppColors.classColors[colorIndex],
+                      size: 28,
+                    ),
+                  );
+                },
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   JerseyClassifierService.instance.cleanLabel(record.predictedClass),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   '${(record.confidence * 100).toStringAsFixed(1)}% • ${_formatTimestamp(record.timestamp)}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Icon(record.isCorrect ? Icons.check_circle : Icons.cancel, color: record.isCorrect ? Colors.green : Colors.red, size: 20),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: (record.isCorrect ? Colors.green : Colors.red).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              record.isCorrect ? Icons.check_circle : Icons.cancel,
+              color: record.isCorrect ? Colors.green : Colors.red,
+              size: 22,
+            ),
+          ),
         ],
       ),
     );
