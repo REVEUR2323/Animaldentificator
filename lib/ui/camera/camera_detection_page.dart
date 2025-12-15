@@ -26,7 +26,8 @@ class CameraDetectionPage extends StatefulWidget {
   State<CameraDetectionPage> createState() => _CameraDetectionPageState();
 }
 
-class _CameraDetectionPageState extends State<CameraDetectionPage> {
+class _CameraDetectionPageState extends State<CameraDetectionPage>
+    with TickerProviderStateMixin {
   // Camera
   CameraController? _cameraController;
   bool _isCameraInitialized = false;
@@ -45,16 +46,51 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
   // For snapshot capture
   bool _isCapturing = false;
 
+  // Animation controllers
+  late AnimationController _pulseController;
+  late AnimationController _slideController;
+  late Animation<double> _pulseAnimation;
+  late Animation<Offset> _slideAnimation;
+
   final _classifier = JerseyClassifierService.instance;
   final _imagePicker = ImagePicker();
   final DetectionPipeline _pipeline = DetectionPipeline();
-  StreamSubscription<DetectionOutput>? _detectionSub;
 
   @override
   void initState() {
     super.initState();
+    
+    // Initialize animation controllers
+    _pulseController = AnimationController(
+      duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    );
+    _slideController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    
+    _pulseAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.1,
+    ).animate(CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOut,
+    ));
+    
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 1),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _slideController,
+      curve: Curves.easeOut,
+    ));
+    
     _initializeCamera();
+    _pulseController.repeat(reverse: true);
   }
+  
+  StreamSubscription<DetectionOutput>? _detectionSub;
 
   Future<void> _initializeCamera() async {
     try {
@@ -166,17 +202,6 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
       return;
     }
 
-    if (widget.selectedClassIndex == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please select a class from the Home tab before capturing.',
-          ),
-        ),
-      );
-      return;
-    }
-
     setState(() => _isCapturing = true);
 
     try {
@@ -212,13 +237,13 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'No known jersey detected. Please ensure the jersey fills the frame and try again.',
+              'No known farm animal detected. Please ensure the animal fills the frame and try again.',
             ),
           ),
         );
         setState(() {
           _isCapturing = false;
-          _detectedClass = 'No jersey detected';
+          _detectedClass = 'No farm animal detected';
           _confidence = 0;
           _scores = [];
         });
@@ -243,24 +268,6 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
       );
 
       await DetectionStorageService.instance.saveRecord(record);
-
-      final selectedIndex = widget.selectedClassIndex ?? -1;
-      if (result.topIndex != selectedIndex) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Detected jersey does not match the selected class. Please retake with the correct jersey.',
-            ),
-          ),
-        );
-        setState(() {
-          _isCapturing = false;
-          _detectedClass = 'No jersey detected';
-          _confidence = 0;
-          _scores = [];
-        });
-        return;
-      }
 
       // Update overlay with this result (shown when user comes back)
       setState(() {
@@ -343,13 +350,13 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'No known jersey detected in the image. Please try another image.',
+              'No known farm animal detected in the image. Please try another image.',
             ),
           ),
         );
         setState(() {
           _isCapturing = false;
-          _detectedClass = 'No jersey detected';
+          _detectedClass = 'No farm animal detected';
           _confidence = 0;
           _scores = [];
         });
@@ -376,17 +383,17 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
       await DetectionStorageService.instance.saveRecord(record);
 
       final selectedIndex = widget.selectedClassIndex ?? -1;
-      if (result.topIndex != selectedIndex) {
+      if (selectedIndex != -1 && result.topIndex != selectedIndex) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Detected jersey does not match the selected class. Please try another image.',
+              'Detected farm animal does not match selected class. Please try another image.',
             ),
           ),
         );
         setState(() {
           _isCapturing = false;
-          _detectedClass = 'No jersey detected';
+          _detectedClass = 'No farm animal detected';
           _confidence = 0;
           _scores = [];
         });
@@ -447,6 +454,8 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
     _cameraController?.dispose();
     _detectionSub?.cancel();
     _pipeline.stop();
+    _pulseController.dispose();
+    _slideController.dispose();
     super.dispose();
   }
 
@@ -604,63 +613,125 @@ class _CameraDetectionPageState extends State<CameraDetectionPage> {
   }
 
   Widget _buildDetectionOverlay() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.sports_basketball,
-                color: _getConfidenceColor(),
-                size: 28,
+    return AnimatedBuilder(
+      animation: _pulseAnimation,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: _confidence > 0 ? _pulseAnimation.value : 1.0,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.7),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: _getConfidenceColor().withOpacity(0.5),
+                width: 2,
               ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Text(
-                  _detectedClass,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _getConfidenceColor().withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.pets_rounded,
+                        color: _getConfidenceColor(),
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _detectedClass,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            '${(_confidence * 100).toStringAsFixed(1)}% confidence',
+                            style: TextStyle(
+                              color: _getConfidenceColor(),
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                if (_scores.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 60,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _scores.length,
+                      itemBuilder: (context, index) {
+                        final score = _scores[index] * 100;
+                        final label = _classifier.cleanLabel(
+                          _classifier.labels[index],
+                        );
+                        final isActive = score > 15; // Lowered threshold for better visibility
+                        
+                        return Container(
+                          width: 80,
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: isActive 
+                                ? _getConfidenceColor().withOpacity(0.2)
+                                : Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: index == _classifier.labels.indexOf(_detectedClass) 
+                                ? Border.all(color: _getConfidenceColor(), width: 2)
+                                : null,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                score.toStringAsFixed(0),
+                                style: TextStyle(
+                                  color: isActive ? Colors.white : Colors.white60,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                label.length > 8 
+                                    ? label.substring(0, 6) + '..'
+                                    : label,
+                                style: TextStyle(
+                                  color: isActive ? Colors.white70 : Colors.white38,
+                                  fontSize: 8,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          if (_scores.isNotEmpty && _confidence > 0) ...[
-            // Confidence bar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: _confidence / 100,
-                backgroundColor: Colors.white24,
-                valueColor:
-                    AlwaysStoppedAnimation<Color>(_getConfidenceColor()),
-                minHeight: 8,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${_confidence.toStringAsFixed(1)}% Confidence',
-              style: TextStyle(
-                color: _getConfidenceColor(),
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 

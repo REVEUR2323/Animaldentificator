@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:ui';
 
 import '../../app_theme.dart';
 import '../../core/models/detection_record.dart';
@@ -8,6 +9,7 @@ import '../../core/services/jersey_classifier_service.dart';
 import '../camera/camera_detection_page.dart';
 import '../history/history_page.dart';
 import '../analytics/dashboard_page.dart';
+import '../detection/detection_result_page.dart';
 import 'class_selection_page.dart';
 
 class HomeHubPage extends StatelessWidget {
@@ -24,7 +26,7 @@ class HomeHubPage extends StatelessWidget {
       slivers: [
         SliverAppBar(
           backgroundColor: Theme.of(context).cardColor,
-          expandedHeight: 220,
+          expandedHeight: 240,
           pinned: true,
           flexibleSpace: FlexibleSpaceBar(
             collapseMode: CollapseMode.parallax,
@@ -34,8 +36,8 @@ class HomeHubPage extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    AppColors.primaryBlue.withOpacity(0.9),
-                    AppColors.accentTeal.withOpacity(0.7),
+                    AppColors.primaryBlue.withOpacity(0.95),
+                    AppColors.accentTeal.withOpacity(0.85),
                   ],
                 ),
               ),
@@ -44,52 +46,152 @@ class HomeHubPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Jersey Identifier',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      total == 0
-                          ? 'Start your first detection'
-                          : '$total total detections',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.white70,
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                child: const Icon(
+                                  Icons.pets_rounded,
+                                  color: Colors.white,
+                                  size: 32,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Farm Animals Identifier',
+                                style: TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                total == 0
+                                    ? 'Start your first detection'
+                                    : '$total total detections',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                     const Spacer(),
                     Row(
                       children: [
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.primaryIndigo,
+                        Expanded(
+                          child: Container(
+                            height: 50,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(25),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(25),
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const ClassSelectionPage()),
+                                  );
+                                },
+                                child: const Center(
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.flash_on_rounded,
+                                        color: AppColors.primaryIndigo,
+                                        size: 20,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Start Detection',
+                                        style: TextStyle(
+                                          color: AppColors.primaryIndigo,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const CameraDetectionPage()),
-                            );
-                          },
-                          icon: const Icon(Icons.flash_on_rounded),
-                          label: const Text('Start Detection'),
                         ),
                         const SizedBox(width: 12),
-                        OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white70),
+                        Container(
+                          height: 50,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(25),
+                            border: Border.all(color: Colors.white.withOpacity(0.3)),
                           ),
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const ClassSelectionPage()),
-                            );
-                          },
-                          child: const Text('Explore Jerseys'),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(25),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(25),
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(builder: (_) => const ClassSelectionPage()),
+                                    );
+                                  },
+                                  child: const Center(
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.explore_rounded,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          'Explore',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -110,11 +212,38 @@ class HomeHubPage extends StatelessWidget {
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [
-                      _StatCard(title: 'Today', value: '${todayStats.detectionCount}', subtitle: 'Detections'),
+                      _EnhancedStatCard(
+                        title: 'Today',
+                        value: '${todayStats.detectionCount}',
+                        subtitle: 'Detections',
+                        icon: Icons.today_rounded,
+                        color: AppColors.primaryBlue,
+                        gradient: LinearGradient(
+                          colors: [AppColors.primaryBlue, AppColors.primaryIndigo],
+                        ),
+                      ),
                       const SizedBox(width: 12),
-                      _StatCard(title: 'Accuracy', value: '${(todayStats.accuracy * 100).toStringAsFixed(0)}%', subtitle: 'Today'),
+                      _EnhancedStatCard(
+                        title: 'Accuracy',
+                        value: '${(todayStats.accuracy * 100).toStringAsFixed(0)}%',
+                        subtitle: 'Today',
+                        icon: Icons.trending_up_rounded,
+                        color: Colors.green,
+                        gradient: LinearGradient(
+                          colors: [Colors.green, Colors.teal],
+                        ),
+                      ),
                       const SizedBox(width: 12),
-                      _StatCard(title: 'Confidence', value: '${(todayStats.avgConfidence * 100).toStringAsFixed(0)}%', subtitle: 'Avg'),
+                      _EnhancedStatCard(
+                        title: 'Confidence',
+                        value: '${(todayStats.avgConfidence * 100).toStringAsFixed(0)}%',
+                        subtitle: 'Avg',
+                        icon: Icons.speed_rounded,
+                        color: AppColors.accentTeal,
+                        gradient: LinearGradient(
+                          colors: [AppColors.accentTeal, AppColors.primaryIndigo],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -124,18 +253,18 @@ class HomeHubPage extends StatelessWidget {
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [
-                      _ActionChipTile(
+                      _EnhancedActionChipTile(
                         icon: Icons.flash_on_rounded,
                         label: 'Quick Detect',
                         color: AppColors.primaryBlue,
                         onTap: () {
                           Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const CameraDetectionPage()),
+                            MaterialPageRoute(builder: (_) => const ClassSelectionPage()),
                           );
                         },
                       ),
                       const SizedBox(width: 10),
-                      _ActionChipTile(
+                      _EnhancedActionChipTile(
                         icon: Icons.category_rounded,
                         label: 'Select Class',
                         color: AppColors.primaryIndigo,
@@ -146,7 +275,7 @@ class HomeHubPage extends StatelessWidget {
                         },
                       ),
                       const SizedBox(width: 10),
-                      _ActionChipTile(
+                      _EnhancedActionChipTile(
                         icon: Icons.history_rounded,
                         label: 'History',
                         color: AppColors.textSecondary,
@@ -157,23 +286,30 @@ class HomeHubPage extends StatelessWidget {
                         },
                       ),
                       const SizedBox(width: 10),
-                      _ActionChipTile(
-                        icon: Icons.insights_rounded,
-                        label: 'Analytics',
-                        color: AppColors.accentTeal,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const DashboardPage()),
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Timeline',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                Row(
+                  children: [
+                    const Text(
+                      'Timeline',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const HistoryPage()),
+                        );
+                      },
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                      label: const Text('View All'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primaryBlue,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -201,40 +337,91 @@ class HomeHubPage extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.title, required this.value, required this.subtitle});
+class _EnhancedStatCard extends StatelessWidget {
+  const _EnhancedStatCard({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.gradient,
+  });
+
   final String title;
   final String value;
   final String subtitle;
+  final IconData icon;
+  final Color color;
+  final Gradient gradient;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: 140,
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        gradient: gradient,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 3)),
+          BoxShadow(
+            color: color.withOpacity(0.2),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          const SizedBox(height: 6),
-          Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          Row(
+            children: [
+              Icon(
+                icon,
+                color: Colors.white,
+                size: 16,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.white70,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
           const Spacer(),
-          Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              fontSize: 11,
+              color: Colors.white70,
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _ActionChipTile extends StatelessWidget {
-  const _ActionChipTile({required this.icon, required this.label, required this.color, required this.onTap});
+class _EnhancedActionChipTile extends StatelessWidget {
+  const _EnhancedActionChipTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
   final IconData icon;
   final String label;
   final Color color;
@@ -245,29 +432,36 @@ class _ActionChipTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 180,
+        width: 100,
         decoration: BoxDecoration(
-          color: AppColors.cardBackground,
+          color: color.withOpacity(0.1),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 3)),
-          ],
+          border: Border.all(color: color.withOpacity(0.2)),
         ),
-        padding: const EdgeInsets.all(12),
-        child: Row(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: color.withOpacity(0.15), shape: BoxShape.circle),
-              child: Icon(icon, color: color),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(12),
               ),
+              child: Icon(
+                icon,
+                color: color,
+                size: 24,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -278,127 +472,120 @@ class _ActionChipTile extends StatelessWidget {
 
 class _TimelineEntry extends StatelessWidget {
   const _TimelineEntry({required this.record});
+
   final DetectionRecord record;
 
   @override
   Widget build(BuildContext context) {
+    final isCorrect = record.isCorrect;
     final colorIndex = record.predictedIndex % AppColors.classColors.length;
-    final cleanClassName = JerseyClassifierService.instance.cleanLabel(record.predictedClass).toLowerCase();
-    final imagePath = 'assets/images/$cleanClassName.png';
-    
+    final accentColor = AppColors.classColors[colorIndex];
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 10,
-            height: 56,
-            decoration: BoxDecoration(
-              color: AppColors.classColors[colorIndex],
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.classColors[colorIndex].withOpacity(0.12),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.classColors[colorIndex].withOpacity(0.15),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DetectionResultPage(
+                  detectedClassName: record.predictedClass,
+                  confidence: record.confidence * 100,
+                  scores: record.scores,
+                  recordId: record.id,
                 ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                imagePath,
-                width: 36,
-                height: 36,
-                fit: BoxFit.contain,
-                cacheWidth: 72,
-                cacheHeight: 72,
-                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                  if (wasSynchronouslyLoaded) return child;
-                  return AnimatedOpacity(
-                    opacity: frame == null ? 0 : 1,
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOut,
-                    child: child,
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.classColors[colorIndex].withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.pets_rounded,
-                      color: AppColors.classColors[colorIndex],
-                      size: 28,
-                    ),
-                  );
-                },
               ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
               children: [
-                Text(
-                  JerseyClassifierService.instance.cleanLabel(record.predictedClass),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: accentColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/images/${JerseyClassifierService.instance.cleanLabel(record.predictedClass).toLowerCase()}.png',
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.contain,
+                      cacheWidth: 72,
+                      cacheHeight: 72,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: accentColor.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.pets_rounded,
+                            color: accentColor,
+                            size: 28,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${(record.confidence * 100).toStringAsFixed(1)}% • ${_formatTimestamp(record.timestamp)}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        JerseyClassifierService.instance.cleanLabel(record.predictedClass),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${(record.confidence * 100).toStringAsFixed(1)}% confidence',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isCorrect ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                    size: 16,
+                    color: isCorrect ? Colors.green : Colors.red,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: (record.isCorrect ? Colors.green : Colors.red).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              record.isCorrect ? Icons.check_circle : Icons.cancel,
-              color: record.isCorrect ? Colors.green : Colors.red,
-              size: 22,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -16,18 +16,62 @@ class HistoryPage extends StatefulWidget {
   State<HistoryPage> createState() => _HistoryPageState();
 }
 
-class _HistoryPageState extends State<HistoryPage> {
+class _HistoryPageState extends State<HistoryPage>
+    with TickerProviderStateMixin {
   HistoryFilter _filter = const HistoryFilter();
   final TextEditingController _searchController = TextEditingController();
   final Set<String> _selectedIds = {};
   bool _isSelectionMode = false;
   List<String> _labels = [];
   bool _isLabelsLoaded = false;
+  
+  // Animation controllers
+  late AnimationController _fadeController;
+  late AnimationController _slideController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
 
   @override
   void initState() {
     super.initState();
     _loadLabels();
+    
+    // Initialize animations
+    _fadeController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    _slideController = AnimationController(
+      duration: const Duration(milliseconds: 400),
+      vsync: this,
+    );
+    
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeIn,
+    ));
+    
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.3),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _slideController,
+      curve: Curves.easeOutCubic,
+    ));
+    
+    _fadeController.forward();
+    _slideController.forward();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _fadeController.dispose();
+    _slideController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadLabels() async {
@@ -41,23 +85,27 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final storage = DetectionStorageService.instance;
-    final records = storage.getAdvancedFilteredRecords(
+    final allRecords = storage.records;
+    final records = allRecords.where((record) => 
+        record.predictedClass.isNotEmpty && 
+        record.confidence > 0 &&
+        record.predictedIndex >= 0
+    ).toList();
+    
+    final filteredRecords = storage.getAdvancedFilteredRecords(
       verificationFilter: _filter.verificationFilter,
       classIndex: _filter.classIndex,
       isCorrect: _filter.isCorrect,
       searchQuery: _filter.searchQuery,
       startDate: _filter.startDate,
       endDate: _filter.endDate,
-    );
-    final totalRecords = storage.records.length;
+    ).where((record) => 
+        record.predictedClass.isNotEmpty && 
+        record.confidence > 0 &&
+        record.predictedIndex >= 0
+    ).toList();
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -166,7 +214,7 @@ class _HistoryPageState extends State<HistoryPage> {
           TextField(
             controller: _searchController,
             decoration: InputDecoration(
-              hintText: 'Search by team name...',
+              hintText: 'Search by animal name...',
               prefixIcon: const Icon(Icons.search, size: 20),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
@@ -196,8 +244,8 @@ class _HistoryPageState extends State<HistoryPage> {
           const SizedBox(height: 8),
           Text(
             _filter.hasActiveFilters
-                ? '${records.length} of $totalRecords records'
-                : '$totalRecords detection${totalRecords == 1 ? '' : 's'} recorded',
+                ? '${filteredRecords.length} of ${records.length} records'
+                : '${records.length} detection${records.length == 1 ? '' : 's'} recorded',
             style: const TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary,
@@ -215,48 +263,51 @@ class _HistoryPageState extends State<HistoryPage> {
             ),
           ],
           const SizedBox(height: 12),
-          if (records.isEmpty)
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.history,
-                      size: 64,
-                      color: AppColors.textSecondary.withOpacity(0.3),
+          if (filteredRecords.isEmpty) ...[
+            const SizedBox(height: 20),
+            Center(
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.camera_alt_outlined,
+                    size: 48,
+                    color: AppColors.textSecondary.withOpacity(0.5),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    records.isEmpty
+                        ? 'No detection records found'
+                        : 'No records match your filters',
+                    style: TextStyle(
+                      color: AppColors.textSecondary.withOpacity(0.7),
+                      fontSize: 16,
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'No detections yet',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
+                  ),
+                  if (records.isEmpty) ...[
                     const SizedBox(height: 8),
-                    const Text(
-                      'Go to Detect tab to start scanning jerseys',
+                    Text(
+                      'Start detecting farm animals to see them here',
                       style: TextStyle(
+                        color: AppColors.textSecondary.withOpacity(0.5),
                         fontSize: 14,
-                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
-            )
-          else
+            ),
+          ] else ...[
             Expanded(
               child: ListView.separated(
-                itemCount: records.length,
+                itemCount: filteredRecords.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final record = records[index];
+                  final record = filteredRecords[index];
                   return _buildRecordCard(context, record);
                 },
               ),
             ),
+          ],
         ],
       ),
     );
@@ -848,7 +899,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
 
           // Class filter
           const Text(
-            'Team/Class',
+            'Animal/Class',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../main.dart';
-import 'home/class_selection_page.dart';
 import 'home/home_hub_page.dart';
+import 'home/class_selection_page.dart';
 import 'history/history_page.dart';
 import 'analytics/dashboard_page.dart';
 

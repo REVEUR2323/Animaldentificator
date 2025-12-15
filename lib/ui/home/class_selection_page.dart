@@ -45,7 +45,7 @@ class _ClassSelectionPageState extends State<ClassSelectionPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Jersey Explorer',
+            'Farm Animals Explorer',
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -55,7 +55,7 @@ class _ClassSelectionPageState extends State<ClassSelectionPage> {
           const SizedBox(height: 8),
           TextField(
             decoration: InputDecoration(
-              hintText: 'Search teams...',
+              hintText: 'Search farm animals...',
               prefixIcon: const Icon(Icons.search),
               filled: true,
               fillColor: Theme.of(context).cardColor,

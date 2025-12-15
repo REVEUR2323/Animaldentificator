@@ -70,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
               const SizedBox(height: 24),
               const Text(
-                'Jersey Identification',
+                'Farm Animals Identification',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 26,

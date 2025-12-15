@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/detection_record.dart';
 import '../models/record_filter.dart';
+import 'firebase_storage_service.dart';
 
 /// Service for persisting and retrieving detection records locally.
 class DetectionStorageService {
@@ -48,6 +49,9 @@ class DetectionStorageService {
     await _persistRecords();
     _indexRecord(record);
     _invalidateStatsCache();
+    
+    // Sync to Firebase if enabled
+    await FirebaseStorageService.instance.saveRecord(record);
   }
 
   /// Delete a record by ID.
@@ -59,6 +63,9 @@ class DetectionStorageService {
     await _persistRecords();
     _rebuildIndexes();
     _invalidateStatsCache();
+    
+    // Delete from Firebase if enabled
+    await FirebaseStorageService.instance.deleteRecord(id);
   }
 
   /// Clear all records.
@@ -72,6 +79,9 @@ class DetectionStorageService {
     _byVerified[true] = [];
     _byVerified[false] = [];
     _invalidateStatsCache();
+    
+    // Clear from Firebase if enabled
+    await FirebaseStorageService.instance.clearAllRecords();
   }
 
   /// Mark a record as verified by ID.
@@ -84,8 +94,39 @@ class DetectionStorageService {
     _cachedRecords[index] = _cachedRecords[index].copyWith(isVerified: true);
 
     await _persistRecords();
-    return true;
     
+    // Update verification in Firebase if enabled
+    final record = _cachedRecords[index];
+    await FirebaseStorageService.instance.updateRecordVerification(
+      id, 
+      record.isVerified, 
+      record.groundTruthClass, 
+      record.groundTruthIndex,
+    );
+    
+    return true;
+  }
+  
+  /// Delete multiple records by IDs.
+  Future<void> deleteRecords(List<String> ids) async {
+    await loadRecords();
+
+    _cachedRecords.removeWhere((r) => ids.contains(r.id));
+
+    await _persistRecords();
+    _rebuildIndexes();
+    _invalidateStatsCache();
+    
+    // Delete from Firebase if enabled
+    await FirebaseStorageService.instance.deleteRecords(ids);
+  }
+  
+  /// Replace all records (used for Firebase sync)
+  Future<void> replaceAllRecords(List<DetectionRecord> records) async {
+    _cachedRecords = records;
+    await _persistRecords();
+    _rebuildIndexes();
+    _invalidateStatsCache();
   }
 
   /// Get a record by ID.
@@ -387,15 +428,7 @@ class DetectionStorageService {
     }).toList();
   }
 
-  /// Delete multiple records by IDs.
-  Future<void> deleteRecords(List<String> ids) async {
-    await loadRecords();
-    _cachedRecords.removeWhere((r) => ids.contains(r.id));
-    await _persistRecords();
-    _rebuildIndexes();
-    _invalidateStatsCache();
-  }
-
+  
   // ─────────────────────────────────────────────────────────────────────────
   // Export functionality
   // ─────────────────────────────────────────────────────────────────────────

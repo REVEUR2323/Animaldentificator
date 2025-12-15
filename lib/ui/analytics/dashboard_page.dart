@@ -14,16 +14,64 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends State<DashboardPage>
+    with TickerProviderStateMixin {
   RecordFilter _selectedFilter = RecordFilter.all;
   bool _showErrorsOnly = false;
   List<String> _labels = [];
   bool _loaded = false;
+  
+  // Animation controllers
+  late AnimationController _chartAnimationController;
+  late AnimationController _statsAnimationController;
+  late Animation<double> _chartAnimation;
+  late Animation<double> _statsAnimation;
 
   @override
   void initState() {
     super.initState();
     _loadLabels();
+    
+    // Initialize animations
+    _chartAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+    _statsAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    );
+    
+    _chartAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _chartAnimationController,
+      curve: Curves.easeOutCubic,
+    ));
+    
+    _statsAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _statsAnimationController,
+      curve: Curves.easeOutBack,
+    ));
+    
+    // Start animations with delays
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (mounted) _statsAnimationController.forward();
+    });
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (mounted) _chartAnimationController.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _chartAnimationController.dispose();
+    _statsAnimationController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadLabels() async {
@@ -48,172 +96,196 @@ class _DashboardPageState extends State<DashboardPage> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Dashboard',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedBuilder(
+            animation: _statsAnimation,
+            builder: (context, child) {
+              return Transform.scale(
+                scale: _statsAnimation.value,
+                child: Opacity(
+                  opacity: _statsAnimation.value,
+                  child: child,
                 ),
-              ),
-              const SizedBox(height: 12),
-              // Filter dropdown
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.cardBackground,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.textSecondary.withOpacity(0.2),
-                  ),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<RecordFilter>(
-                    value: _selectedFilter,
-                    isDense: true,
-                    icon: const Icon(Icons.filter_list, size: 20),
-                    items: RecordFilter.values.map((filter) {
-                      return DropdownMenuItem(
-                        value: filter,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              _getFilterIcon(filter),
-                              size: 16,
-                              color: _getFilterColor(filter),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              filter.label,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (filter) {
-                      if (filter != null) {
-                        setState(() => _selectedFilter = filter);
-                      }
-                    },
+              );
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Dashboard',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              // Errors-only toggle
-              Row(
-                children: [
-                  Text(
-                    'Show errors only',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Switch(
-                    value: _showErrorsOnly,
-                    activeThumbColor: Colors.red,
-                    onChanged: (value) {
-                      setState(() => _showErrorsOnly = value);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              // Stats row 1
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatCard(
-                      title: 'Total Detections',
-                      value: '$totalDetections',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _StatCard(
-                      title: _showErrorsOnly ? 'Total Errors' : 'Overall Accuracy',
-                      value: totalDetections == 0
-                          ? '--'
-                          : _showErrorsOnly
-                              ? '${storage.getIncorrectPredictions(_selectedFilter)}'
-                              : '$accuracyPercent%',
-                      valueColor: _showErrorsOnly ? Colors.red : null,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              // Stats row 2: Verification rate + Error rate
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatCard(
-                      title: 'Verification Rate',
-                      value: totalDetections == 0
-                          ? '--'
-                          : '${(storage.getVerificationRate(_selectedFilter) * 100).toStringAsFixed(1)}%',
-                      valueColor: Colors.green,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _StatCard(
-                      title: 'Error Rate',
-                      value: totalDetections == 0
-                          ? '--'
-                          : '${(storage.getErrorRate(_selectedFilter) * 100).toStringAsFixed(1)}%',
-                      valueColor: Colors.orange,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Line + Bar Chart: Detections/Errors (bars) + Accuracy/ErrorRate (line)
-              _DailyStatsChart(
-                stats: _showErrorsOnly
-                    ? storage.getDailyErrorStats(7, _selectedFilter)
-                    : storage.getDailyStats(7, _selectedFilter),
-                isErrorMode: _showErrorsOnly,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _showErrorsOnly ? 'Hardest Jerseys' : 'Per-Class Performance',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 300,
-                child: Container(
+                const SizedBox(height: 12),
+                // Enhanced filter dropdown
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
                     color: AppColors.cardBackground,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.textSecondary.withOpacity(0.2),
+                    ),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withOpacity(0.04),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                  child: _showErrorsOnly
-                      ? _buildHardestJerseysList(storage)
-                      : _buildPerClassList(storage, perClassCounts, classNames),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<RecordFilter>(
+                      value: _selectedFilter,
+                      isDense: true,
+                      icon: const Icon(Icons.filter_list, size: 20),
+                      items: RecordFilter.values.map((filter) {
+                        return DropdownMenuItem(
+                          value: filter,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _getFilterIcon(filter),
+                                size: 16,
+                                color: _getFilterColor(filter),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                filter.label,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (filter) {
+                        if (filter != null) {
+                          setState(() => _selectedFilter = filter);
+                        }
+                      },
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                // Errors-only toggle
+                Row(
+                  children: [
+                    Text(
+                      'Show errors only',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Switch(
+                      value: _showErrorsOnly,
+                      activeThumbColor: Colors.red,
+                      onChanged: (value) {
+                        setState(() => _showErrorsOnly = value);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Stats row 1
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        title: 'Total Detections',
+                        value: '$totalDetections',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _StatCard(
+                        title: _showErrorsOnly ? 'Total Errors' : 'Overall Accuracy',
+                        value: totalDetections == 0
+                            ? '--'
+                            : _showErrorsOnly
+                                ? '${storage.getIncorrectPredictions(_selectedFilter)}'
+                                : '$accuracyPercent%',
+                        valueColor: _showErrorsOnly ? Colors.red : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Stats row 2: Verification rate + Error rate
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        title: 'Verification Rate',
+                        value: totalDetections == 0
+                            ? '--'
+                            : '${(storage.getVerificationRate(_selectedFilter) * 100).toStringAsFixed(1)}%',
+                        valueColor: Colors.green,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _StatCard(
+                        title: 'Error Rate',
+                        value: totalDetections == 0
+                            ? '--'
+                            : '${(storage.getErrorRate(_selectedFilter) * 100).toStringAsFixed(1)}%',
+                        valueColor: Colors.orange,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Line + Bar Chart: Detections/Errors (bars) + Accuracy/ErrorRate (line)
+                _DailyStatsChart(
+                  stats: _showErrorsOnly
+                      ? storage.getDailyErrorStats(7, _selectedFilter)
+                      : storage.getDailyStats(7, _selectedFilter),
+                  isErrorMode: _showErrorsOnly,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  _showErrorsOnly ? 'Hardest Farm Animals' : 'Per-Class Performance',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 300,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBackground,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: _showErrorsOnly
+                        ? _buildHardestFarmAnimalsList(storage)
+                        : _buildPerClassList(storage, perClassCounts, classNames),
+                  ),
+                ),
+              ],
+            ),
           ),
+        ],
+      ),
     );
   }
 
@@ -315,7 +387,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildHardestJerseysList(DetectionStorageService storage) {
+  Widget _buildHardestFarmAnimalsList(DetectionStorageService storage) {
     final hardest = storage.getHardestClasses(_selectedFilter, _labels.length);
     final classNames = _labels;
 

@@ -22,11 +22,11 @@ class DetectionOutput {
 class DetectionPipeline {
   DetectionPipeline({
     JerseyClassifierService? classifier,
-    int frameSkipInterval = 3,
-    double smoothingFactor = 0.3,
+    int? frameSkipInterval,
+    double? smoothingFactor,
   })  : _classifier = classifier ?? JerseyClassifierService.instance,
-        _frameSkipInterval = frameSkipInterval,
-        _smoothingFactor = smoothingFactor;
+        _frameSkipInterval = frameSkipInterval ?? AppConfig.frameSkipInterval,
+        _smoothingFactor = smoothingFactor ?? AppConfig.smoothingFactor;
 
   final JerseyClassifierService _classifier;
   final int _frameSkipInterval;
@@ -67,16 +67,31 @@ class DetectionPipeline {
 
       final smoothed = _smoothedScores!;
 
+      // Find top two predictions for confidence gap validation
       int topIndex = 0;
       double topScore = smoothed[0];
+      int secondIndex = -1;
+      double secondScore = 0.0;
+      
       for (int i = 1; i < smoothed.length; i++) {
         if (smoothed[i] > topScore) {
+          secondIndex = topIndex;
+          secondScore = topScore;
           topScore = smoothed[i];
           topIndex = i;
+        } else if (secondIndex == -1 || smoothed[i] > secondScore) {
+          secondIndex = i;
+          secondScore = smoothed[i];
         }
       }
 
+      // Validate confidence threshold and gap
       if (topScore < AppConfig.minConfidenceToAccept) return;
+      
+      if (secondIndex >= 0 && (topScore - secondScore) < AppConfig.minConfidenceGap) {
+        // Confidence gap too small, prediction is uncertain
+        return;
+      }
 
       final labels = _classifier.labels;
       final displayLabel = topIndex < labels.length

@@ -33,20 +33,20 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final List<OnboardingItem> _items = const [
     OnboardingItem(
       icon: Icons.camera_alt_rounded,
-      title: 'Detect Jerseys',
-      description: 'Use your camera to identify NBA team jerseys in real-time with AI-powered detection.',
+      title: 'Detect Farm Animals',
+      description: 'Use your camera to identify farm animals in real-time with AI-powered detection.',
       color: AppColors.primaryBlue,
     ),
     OnboardingItem(
       icon: Icons.history_rounded,
       title: 'Track History',
-      description: 'View all your past detections, filter by team, date, or accuracy, and export your data.',
+      description: 'View all your past detections, filter by animal, date, or accuracy, and export your data.',
       color: AppColors.primaryIndigo,
     ),
     OnboardingItem(
       icon: Icons.insights_rounded,
       title: 'Analyze Performance',
-      description: 'See detailed analytics, accuracy trends, and identify which jerseys are hardest to detect.',
+      description: 'See detailed analytics, accuracy trends, and identify which farm animals are hardest to detect.',
       color: AppColors.accentTeal,
     ),
     OnboardingItem(
