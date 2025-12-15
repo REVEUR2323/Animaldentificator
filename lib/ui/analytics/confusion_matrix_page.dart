@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../core/models/record_filter.dart';
 import '../../core/services/detection_storage_service.dart';
+import '../../core/services/jersey_classifier_service.dart';
 
 class ConfusionMatrixPage extends StatefulWidget {
   const ConfusionMatrixPage({super.key});
@@ -13,10 +14,28 @@ class ConfusionMatrixPage extends StatefulWidget {
 
 class _ConfusionMatrixPageState extends State<ConfusionMatrixPage> {
   RecordFilter _selectedFilter = RecordFilter.all;
+  List<String> _labels = [];
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLabels();
+  }
+
+  Future<void> _loadLabels() async {
+    await JerseyClassifierService.instance.ensureModelLoaded();
+    final raw = JerseyClassifierService.instance.labels;
+    final cleaned = raw.map(JerseyClassifierService.instance.cleanLabel).toList();
+    setState(() {
+      _labels = cleaned;
+      _loaded = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final numClasses = AppColors.classNames.length;
+    final numClasses = _labels.length;
     final storage = DetectionStorageService.instance;
     final matrix = storage.buildConfusionMatrix(numClasses, _selectedFilter);
 
@@ -25,19 +44,7 @@ class _ConfusionMatrixPageState extends State<ConfusionMatrixPage> {
     const double labelHeight = 80.0;
     const double leftLabelWidth = 56.0;
 
-    // Shortened class names for left-side labels
-    const List<String> shortClassNames = [
-      'Boston',
-      'Brooklyn',
-      'Bulls',
-      'Dallas',
-      'Nuggets',
-      'Warriors',
-      'Lakers',
-      'Miami',
-      'Bucks',
-      'Suns',
-    ];
+    final labels = _labels;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
@@ -171,7 +178,7 @@ class _ConfusionMatrixPageState extends State<ConfusionMatrixPage> {
                                   child: Padding(
                                     padding: const EdgeInsets.only(right: 6),
                                     child: Text(
-                                      shortClassNames[row],
+                                      labels[row],
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: AppColors.textSecondary.withOpacity(0.8),
@@ -225,7 +232,7 @@ class _ConfusionMatrixPageState extends State<ConfusionMatrixPage> {
                                       child: SizedBox(
                                         width: labelHeight,
                                         child: Text(
-                                          shortClassNames[col],
+                                          labels[col],
                                           style: TextStyle(
                                             fontSize: 10,
                                             color: AppColors.textSecondary

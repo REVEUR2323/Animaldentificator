@@ -7,6 +7,7 @@ import '../../core/models/history_filter.dart';
 import '../../core/models/record_filter.dart';
 import '../../core/services/detection_storage_service.dart';
 import '../detection/detection_result_page.dart';
+import '../../core/services/jersey_classifier_service.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
@@ -20,6 +21,24 @@ class _HistoryPageState extends State<HistoryPage> {
   final TextEditingController _searchController = TextEditingController();
   final Set<String> _selectedIds = {};
   bool _isSelectionMode = false;
+  List<String> _labels = [];
+  bool _isLabelsLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLabels();
+  }
+
+  Future<void> _loadLabels() async {
+    await JerseyClassifierService.instance.ensureModelLoaded();
+    final raw = JerseyClassifierService.instance.labels;
+    final cleaned = raw.map(JerseyClassifierService.instance.cleanLabel).toList();
+    setState(() {
+      _labels = cleaned;
+      _isLabelsLoaded = true;
+    });
+  }
 
   @override
   void dispose() {
@@ -134,6 +153,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 // Filter button
                 _FilterButton(
                   filter: _filter,
+                  labels: _labels,
                   onFilterChanged: (newFilter) {
                     setState(() => _filter = newFilter);
                   },
@@ -188,6 +208,7 @@ class _HistoryPageState extends State<HistoryPage> {
             const SizedBox(height: 8),
             _ActiveFilterChips(
               filter: _filter,
+              labels: _labels,
               onFilterChanged: (newFilter) {
                 setState(() => _filter = newFilter);
               },
@@ -540,10 +561,12 @@ class _HistoryPageState extends State<HistoryPage> {
 class _FilterButton extends StatelessWidget {
   const _FilterButton({
     required this.filter,
+    required this.labels,
     required this.onFilterChanged,
   });
 
   final HistoryFilter filter;
+  final List<String> labels;
   final ValueChanged<HistoryFilter> onFilterChanged;
 
   @override
@@ -591,6 +614,7 @@ class _FilterButton extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (context) => _FilterBottomSheet(
         filter: filter,
+        labels: labels,
         onFilterChanged: onFilterChanged,
       ),
     );
@@ -601,10 +625,12 @@ class _FilterButton extends StatelessWidget {
 class _FilterBottomSheet extends StatefulWidget {
   const _FilterBottomSheet({
     required this.filter,
+    required this.labels,
     required this.onFilterChanged,
   });
 
   final HistoryFilter filter;
+  final List<String> labels;
   final ValueChanged<HistoryFilter> onFilterChanged;
 
   @override
@@ -758,7 +784,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
             height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: AppColors.classNames.length + 1,
+              itemCount: widget.labels.length + 1,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 if (index == 0) {
@@ -777,7 +803,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                 final classIndex = index - 1;
                 final isSelected = _tempFilter.classIndex == classIndex;
                 return ChoiceChip(
-                  label: Text(AppColors.classNames[classIndex]),
+                  label: Text(widget.labels[classIndex]),
                   selected: isSelected,
                   avatar: CircleAvatar(
                     backgroundColor: AppColors.classColors[classIndex],
@@ -905,10 +931,12 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
 class _ActiveFilterChips extends StatelessWidget {
   const _ActiveFilterChips({
     required this.filter,
+    required this.labels,
     required this.onFilterChanged,
   });
 
   final HistoryFilter filter;
+  final List<String> labels;
   final ValueChanged<HistoryFilter> onFilterChanged;
 
   @override
@@ -939,7 +967,7 @@ class _ActiveFilterChips extends StatelessWidget {
           ),
         if (filter.classIndex != null)
           _buildChip(
-            label: AppColors.classNames[filter.classIndex!],
+            label: labels[filter.classIndex!],
             color: AppColors.classColors[filter.classIndex!],
             onRemove: () {
               onFilterChanged(filter.copyWith(clearClassIndex: true));

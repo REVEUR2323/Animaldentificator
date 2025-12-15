@@ -5,6 +5,7 @@ import 'dart:math';
 import '../../app_theme.dart';
 import '../../core/models/record_filter.dart';
 import '../../core/services/detection_storage_service.dart';
+import '../../core/services/jersey_classifier_service.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -16,6 +17,24 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   RecordFilter _selectedFilter = RecordFilter.all;
   bool _showErrorsOnly = false;
+  List<String> _labels = [];
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLabels();
+  }
+
+  Future<void> _loadLabels() async {
+    await JerseyClassifierService.instance.ensureModelLoaded();
+    final raw = JerseyClassifierService.instance.labels;
+    final cleaned = raw.map(JerseyClassifierService.instance.cleanLabel).toList();
+    setState(() {
+      _labels = cleaned;
+      _loaded = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +43,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final accuracyPercent = (storage.getAccuracy(_selectedFilter) * 100).toStringAsFixed(1);
 
     final perClassCounts = storage.getDetectionsPerClass(_selectedFilter);
-    final classNames = AppColors.classNames;
+    final classNames = _labels;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -297,8 +316,8 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildHardestJerseysList(DetectionStorageService storage) {
-    final hardest = storage.getHardestClasses(_selectedFilter, AppColors.classNames.length);
-    final classNames = AppColors.classNames;
+    final hardest = storage.getHardestClasses(_selectedFilter, _labels.length);
+    final classNames = _labels;
 
     return ListView.separated(
       padding: const EdgeInsets.all(12),

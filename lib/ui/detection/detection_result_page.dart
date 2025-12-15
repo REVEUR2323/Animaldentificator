@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_theme.dart';
 import '../../core/services/detection_storage_service.dart';
 import '../analytics/confusion_matrix_page.dart';
+import '../../core/services/jersey_classifier_service.dart';
 
 class DetectionResultPage extends StatefulWidget {
   const DetectionResultPage({
@@ -25,11 +26,14 @@ class DetectionResultPage extends StatefulWidget {
 class _DetectionResultPageState extends State<DetectionResultPage> {
   bool _isVerified = false;
   bool _isVerifying = false;
+  List<String> _labels = [];
+  bool _loaded = false;
 
   @override
   void initState() {
     super.initState();
     _checkIfVerified();
+    _loadLabels();
   }
 
   void _checkIfVerified() {
@@ -39,6 +43,16 @@ class _DetectionResultPageState extends State<DetectionResultPage> {
         setState(() => _isVerified = true);
       }
     }
+  }
+
+  Future<void> _loadLabels() async {
+    await JerseyClassifierService.instance.ensureModelLoaded();
+    final raw = JerseyClassifierService.instance.labels;
+    final cleaned = raw.map(JerseyClassifierService.instance.cleanLabel).toList();
+    setState(() {
+      _labels = cleaned;
+      _loaded = true;
+    });
   }
 
   Future<void> _verifyDetection() async {
@@ -178,10 +192,10 @@ class _DetectionResultPageState extends State<DetectionResultPage> {
             const SizedBox(height: 12),
             Expanded(
               child: ListView.builder(
-                itemCount: AppColors.classNames.length,
+                itemCount: _labels.length,
                 itemBuilder: (context, index) {
                   final color = AppColors.classColors[index];
-                  final className = AppColors.classNames[index];
+                  final className = _labels[index];
                   final score = (widget.scores != null && index < widget.scores!.length)
                       ? widget.scores![index]
                       : 0.0;

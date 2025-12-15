@@ -4,6 +4,7 @@ import '../../app_theme.dart';
 import '../../core/models/detection_record.dart';
 import '../../core/models/record_filter.dart';
 import '../../core/services/detection_storage_service.dart';
+import '../../core/services/jersey_classifier_service.dart';
 import '../camera/camera_detection_page.dart';
 import '../history/history_page.dart';
 import '../analytics/dashboard_page.dart';
@@ -298,12 +299,33 @@ class _TimelineEntry extends StatelessWidget {
             decoration: BoxDecoration(color: AppColors.classColors[colorIndex], borderRadius: BorderRadius.circular(999)),
           ),
           const SizedBox(width: 12),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.classColors[colorIndex].withOpacity(0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(
+              child: Image.asset(
+                'assets/images/${JerseyClassifierService.instance.cleanLabel(record.predictedClass).toLowerCase()}.png',
+                width: 28,
+                height: 28,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Icon(
+                  Icons.sports_basketball,
+                  color: AppColors.classColors[colorIndex],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  record.predictedClass,
+                  JerseyClassifierService.instance.cleanLabel(record.predictedClass),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
